@@ -1,0 +1,38 @@
+{
+  "name": "@inhai/cli",
+  "version": "0.1.0",
+  "description": "银海的个人 Agent 工具箱 · 项目级写作与偏好 Skills，适用于 Codex 和 Claude Code",
+  "type": "module",
+  "bin": {
+    "inhai": "bin/inhai.js"
+  },
+  "author": "银海 (https://inhai.wiki)",
+  "homepage": "https://inhai.wiki/",
+  "keywords": [
+    "inhai",
+    "agent-skills",
+    "codex",
+    "claude-code",
+    "writing",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "bin/inhai.js",
+    "src/catalog.js",
+    "src/skills.js",
+    "content/skills/inhai-context/SKILL.md",
+    "content/skills/inhai-writing/SKILL.md"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "start": "node bin/inhai.js",
+    "check:pack": "node scripts/check-pack.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
