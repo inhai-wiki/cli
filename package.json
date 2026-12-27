@@ -1,6 +1,6 @@
 {
   "name": "@inhai/cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "银海的个人 Agent 工具箱 · 项目级写作与偏好 Skills，适用于 Codex 和 Claude Code",
   "type": "module",
   "bin": {
@@ -8,6 +8,13 @@
   },
   "author": "银海 (https://inhai.wiki)",
   "homepage": "https://inhai.wiki/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/inhai-wiki/cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/inhai-wiki/cli/issues"
+  },
   "keywords": [
     "inhai",
     "agent-skills",
@@ -29,7 +36,8 @@
   "scripts": {
     "test": "node --test",
     "start": "node bin/inhai.js",
-    "check:pack": "node scripts/check-pack.js"
+    "check:pack": "node scripts/check-pack.js",
+    "check:guide": "node scripts/check-guide.js"
   },
   "publishConfig": {
     "access": "public",

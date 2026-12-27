@@ -1,5 +1,7 @@
 # @inhai/cli
 
+[个人主页](https://inhai.wiki/) · [Agent 安装指南](https://inhai.wiki/readme.md) · [npm](https://www.npmjs.com/package/@inhai/cli) · [GitHub](https://github.com/inhai-wiki/cli)
+
 一份可以安装的个人说明书。把银海的写作习惯和产品判断方法带进你的项目。
 
 写产品首页时，我会先问三个问题。用户手上有什么？他要做哪一步？做完能拿到什么？
@@ -77,4 +79,6 @@ npx @inhai/cli remove context --agent claude
 
 CLI 随包提供 Markdown 内容，无运行时依赖。查看和安装 Skill 在本地完成，不读取你的对话、不上传项目资料，也不执行第三方安装脚本。首次通过 npx 获取包需要访问 npm。运行 Agent 时，请遵循所用客户端的数据与权限设置。
 
-[银海 · inhai.wiki](https://inhai.wiki/)
+## 可选扩展
+
+[inhai-wiki/skills](https://github.com/inhai-wiki/skills) 独立维护扩展目录和安装规范。安装 CLI 只会带上本页列出的两份内置 Skill。

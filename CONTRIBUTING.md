@@ -2,6 +2,18 @@
 
 网站和 CLI 各自维护。这里的 `package.json` 管理版本与 npm 发布清单，`src/catalog.js` 管理对用户和 Agent 展示的目录。第一版使用 Node.js 内置模块，无需安装开发依赖。
 
+## 目录分工
+
+| 位置 | 内容 |
+| --- | --- |
+| `bin/` | 终端入口和参数 |
+| `src/` | 目录、读取和安装逻辑 |
+| `content/skills/` | 随 npm 包发布的内置技能 |
+| `test/` | 临时目录内的 CLI 行为测试 |
+| `scripts/` | 发布清单与网站安装指南校验 |
+
+网站单独部署。扩展提交到 [inhai-wiki/skills](https://github.com/inhai-wiki/skills)，避免 CLI 因扩展更新而重复发版。第三方工具在命令行中展示官方来源。
+
 ## 本地验证
 
 在仓库根目录执行以下命令。最后一行只显示安装计划。
@@ -12,7 +24,7 @@ node bin/inhai.js list --json
 node bin/inhai.js add writing --dry-run
 ```
 
-## 增加一份 Skill
+## 增加内置 Skill
 
 1. 新建 `content/skills/inhai-<id>/SKILL.md`。沿用同级文件的 YAML 结构。`name` 与目录同名，`description` 写清触发场景。
 2. 在 `src/catalog.js` 的 `items` 里补全 `id`、`name`、`title`、`description` 和 `example`。使用简短、唯一的小写英文 ID。
@@ -33,3 +45,13 @@ npm pack --ignore-scripts
 ## 后续版本
 
 修复问题时将版本的第三段加一，新增兼容的命令或 Skill 时将第二段加一并归零第三段。保留已经对外发布的 ID。检查版本、账号和完整文件清单，确认后再发布。项目不自动推送或发布。
+
+## 对齐官网指南
+
+发布前在网站工作区准备好对应版本的 `llms.txt`，然后在 CLI 仓库执行以下检查。命令只读文件，不访问网络。路径换成实际位置。
+
+```sh
+npm run check:guide -- /path/to/site/llms.txt
+```
+
+确认 npm 可匿名安装、版本与源码标签一致后，再部署网站指南。只有 `llms.txt` 一份正文，`/readme.md` 是它的公开入口。
