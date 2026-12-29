@@ -1,7 +1,7 @@
 {
   "name": "@inhai/cli",
-  "version": "0.1.1",
-  "description": "银海的个人 Agent 工具箱 · 项目级写作与偏好 Skills，适用于 Codex 和 Claude Code",
+  "version": "0.2.0-animation.1",
+  "description": "银海的 Agent 工具箱 · 写作、产品偏好和可选动画提示词扩展，适用于 Codex 和 Claude Code",
   "type": "module",
   "bin": {
     "inhai": "bin/inhai.js"
@@ -30,6 +30,8 @@
     "bin/inhai.js",
     "src/catalog.js",
     "src/skills.js",
+    "src/extensions.js",
+    "src/extensions.json",
     "content/skills/inhai-context/SKILL.md",
     "content/skills/inhai-writing/SKILL.md"
   ],

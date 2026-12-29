@@ -40,7 +40,7 @@ npm install -g @inhai/cli
 inhai list
 ```
 
-## 两份可选的 Skill
+## 两份内置 Skill
 
 | 名称 | 适合的任务 |
 | --- | --- |
@@ -77,8 +77,29 @@ npx @inhai/cli remove context --agent claude
 
 安装和移除仅处理当前目录下相应的 Skill 文件。重复添加同版内容不会写入文件。如遇不同内容或符号链接，操作会停止。更新前请先对比本地修改，再用原版本移除旧内容，或手动备份后移走原文件。
 
-CLI 随包提供 Markdown 内容，无运行时依赖。查看和安装 Skill 在本地完成，不读取你的对话、不上传项目资料，也不执行第三方安装脚本。首次通过 npx 获取包需要访问 npm。运行 Agent 时，请遵循所用客户端的数据与权限设置。
+CLI 随包提供两份内置 Skill，无运行时依赖。查看和安装内置 Skill 在本地完成，不读取你的对话、不上传项目资料，也不执行第三方安装脚本。首次通过 npx 获取包需要访问 npm。运行 Agent 时，请遵循所用客户端的数据与权限设置。
 
-## 可选扩展
+## 动画提示词优化
 
-[inhai-wiki/skills](https://github.com/inhai-wiki/skills) 独立维护扩展目录和安装规范。安装 CLI 只会带上本页列出的两份内置 Skill。
+[动画提示词优化](https://github.com/inhai-wiki/skills/tree/main/skills/animation-prompt-optimizer) 把一句灵感、旧提示词或参考图整理成关键帧、视频和分镜提示词。可单独调整画风、动作或镜头衔接。
+
+这个扩展在 **GitHub 版 CLI** 提供。npm 的 `0.1.1` 仅支持内置 Skill。在目标项目中运行以下命令，无需全局安装。
+
+```sh
+npx --yes --ignore-scripts github:inhai-wiki/cli show animation
+npx --yes --ignore-scripts github:inhai-wiki/cli add animation --dry-run
+npx --yes --ignore-scripts github:inhai-wiki/cli add animation
+```
+
+默认使用 Codex。Claude Code 在 `add` 或 `remove` 命令末尾加 `--agent claude`。短名 `animation` 和完整名称 `animation-prompt-optimizer` 等效。安装后，在该项目的新会话中输入以下示例。Claude Code 可将开头的 `$` 改成 `/`。
+
+```text
+$animation-prompt-optimizer 黏土小熊把最后一颗星星送给朋友，又有点舍不得。固定机位，六秒，无对白。请分别给出首帧和视频提示词。
+```
+
+`list --json` 可查完整名称、源版本和文件校验值。`show` 从 GitHub 读取入口。`add` 从固定提交下载缺失文件，核对 SHA-256 后写入当前项目，包含入口、四份参考资料和客户端配置。CLI 不上传素材，不调用生成服务。CLI 启动后的变更预览、重复安装完整版本和移除均可离线执行。
+
+```sh
+npx --yes --ignore-scripts github:inhai-wiki/cli remove animation --dry-run
+npx --yes --ignore-scripts github:inhai-wiki/cli remove animation
+```

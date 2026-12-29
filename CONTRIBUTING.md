@@ -32,6 +32,12 @@ node bin/inhai.js add writing --dry-run
 4. 给 `README.md` 补一条能复现的例子，检查是否包含私人配置、客户资料、未授权内容或凭据。
 5. 要增加第三方工具，只需更新 `src/catalog.js` 中的 `tools`，保留原作者的官方链接。CLI 只展示工具说明。
 
+## 更新可选扩展
+
+`src/extensions.json` 维护 [inhai-wiki/skills](https://github.com/inhai-wiki/skills) 中经过审阅的版本。保留扩展原名，短名与内置名称不可重复。核对目标目录、相对引用和可公开范围后，填入完整提交号和各文件的 SHA-256。只列出入口、参考资料和客户端配置。CLI 按此清单获取文件，仓库新提交不会改变既有 CLI 的安装内容。
+
+在已检出对应提交的仓库旁运行 `node scripts/check-extensions.js ../skills`。检查会从本地 Git 对象读取原始文件，不执行扩展脚本。只有新增或更新 CLI 的固定版本时才需要调整清单。
+
 ## 检查和打包
 
 ```sh
