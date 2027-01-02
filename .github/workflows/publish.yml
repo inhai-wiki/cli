@@ -1,0 +1,53 @@
+name: Publish CLI
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+permissions:
+  contents: read
+concurrency:
+  group: npm-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'inhai-wiki/cli' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Require a stable package version on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          node - <<'NODE'
+          const pkg = require('./package.json')
+          const assert = require('node:assert/strict')
+          assert.equal(pkg.name, '@inhai/cli')
+          assert.match(pkg.version, /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/)
+          assert.equal(process.env.GITHUB_REF_NAME, 'v' + pkg.version)
+          NODE
+      - run: npm test
+      - run: npm run check:pack
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Publish with npm trusted publishing
+        run: npm publish --ignore-scripts --access public --provenance --registry=https://registry.npmjs.org/

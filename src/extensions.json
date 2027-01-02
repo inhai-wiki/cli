@@ -3,10 +3,10 @@
     "id": "animation-prompt-optimizer",
     "name": "animation-prompt-optimizer",
     "alias": "animation",
-    "title": "动画提示词优化",
+    "title": "动画提示词",
     "description": "把动画灵感、参考图或旧提示词整理成关键帧、视频与连续分镜提示词。",
-    "example": "黏土小熊把最后一颗星星送给朋友，有点舍不得。固定机位，六秒，无对白。请分别给出首帧和视频提示词。",
-    "revision": "70ad9b3ba5a24153b949e11aa2f5df6afdd4d92e",
+    "example": "黏土小熊把最后一颗星星送给朋友。想让人看出它有点舍不得。六秒，固定镜头，无对白。请写一段视频提示词。",
+    "revision": "2324139d21b7a9314a6398bcb1f6af41d8026588",
     "files": {
       "SKILL.md": "2378c63edda13ef1e0af44b9735f75db21c61d569bc8b0aabfc7ec9337825b7e",
       "agents/openai.yaml": "75f66e9d167dfefe75dbf4945d20b7440e1ac2191c87c43abbaf4778c0c89a1f",
