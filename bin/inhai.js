@@ -66,7 +66,7 @@ function formatList(items) {
     '\n查看  inhai show <名称>    预览安装  inhai add <名称> --dry-run'].join('\n')
 }
 
-async function menu(items) {
+async function menu(items, offline) {
   const rl = createInterface({ input: stdin, output: stdout })
   rl.on('SIGINT', () => rl.close())
   try {
@@ -79,6 +79,7 @@ async function menu(items) {
     if (choice === '?') return console.log(usage)
     const item = items.find((entry, index) => choice === String(index + 1) || choice === entry.id || choice === entry.alias)
     if (!item) throw new Error('未识别的选项。运行 inhai list 查看内置 Skill 和可选扩展。')
+    if (offline && item.files) throw new Error('离线模式不下载扩展文件。')
     console.log('\n' + (await preview(item)))
     console.log('项目目录  ' + process.cwd())
     const target = (await rl.question('安装到  [1] Codex  [2] Claude Code  [回车] 仅查看 › ')).trim()
@@ -134,7 +135,7 @@ async function main() {
   if (command === 'list' || command === 'search') {
     if (command === 'search' && !id?.trim()) throw new Error('请指定搜索词，例如 inhai search 动画。')
     const items = [...builtins, ...await discover()]
-    if (!argv.length && stdin.isTTY && stdout.isTTY) return menu(items)
+    if (!argv.length && stdin.isTTY && stdout.isTTY) return menu(items, offline)
     const terms = id?.trim().toLowerCase().split(/\s+/) ?? []
     const hits = items.filter(item => {
       const text = [item.id, item.alias, item.name, item.title, item.description, item.example].join(' ').toLowerCase()

@@ -79,6 +79,10 @@ test('search and show discover new entries, search stays local and built-ins wor
   assert.equal(run('search 动画',{unavailable:true}).registry,'offline')
   assert.equal(run('search 动画 --offline').registry,'offline')
   assert.equal(read(requests),'')
+  for (const args of ['show animation', 'add animation', 'update --apply']) {
+    run(args+' --offline',{fail:true})
+    assert.equal(read(requests),'')
+  }
   assert.equal(run('add story --dry-run').status,'would-add')
   assert.deepEqual(readdirSync(cwd),[])
   run('search',{fail:true})
