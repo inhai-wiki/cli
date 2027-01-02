@@ -2,16 +2,12 @@
 import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
 import { parseArgs } from 'node:util'
-import { items as builtins, tools, version, homepage, lookup } from '../src/catalog.js'
-import { changeSkill, readSkill } from '../src/skills.js'
-import { extensions, findExtension, showExtension, changeExtension } from '../src/extensions.js'
+import { items as builtins, tools, version, homepage } from '../src/catalog.js'
+import { agents, changeSkill, readSkill } from '../src/skills.js'
+import { catalog, findExtension, validName } from '../src/registry.js'
+import { showExtension, changeExtension, installedExtension, updateExtensions } from '../src/extensions.js'
 
-const items = [...builtins, ...extensions]
-const preview = item => findExtension(item.id) ? showExtension(item) : readSkill(item.id)
-function changeItem(command, id, options) {
-  const extension = findExtension(id)
-  return extension ? changeExtension(command, extension, options) : changeSkill(command, id, options)
-}
+const preview = item => item.files ? showExtension(item) : readSkill(item.id)
 const argv = process.argv.slice(2)
 const color = stdout.isTTY && !('NO_COLOR' in process.env) && process.env.TERM !== 'dumb'
 const accent = text => color ? `\x1b[1;36m${text}\x1b[0m` : text
@@ -20,29 +16,28 @@ const intro = '你好，我是银海。这里有我的写作、产品设计和�
 const usage = `${heading}
 ${intro}
 
-  npx --yes --ignore-scripts github:inhai-wiki/cli     打开本版交互菜单
-  在命令末尾追加子命令，例如 add animation
-
-  inhai list                     查看内置 Skill 和可选扩展
+  inhai list                     查看内置 Skill 和在线扩展
+  inhai search 动画               搜索名称、说明和示例
   inhai show writing             阅读完整内容
-  inhai add animation --dry-run  预览动画提示词扩展的 6 个文件
+  inhai add animation --dry-run  预览动画提示词扩展
   inhai add writing              安装到当前项目的 Codex
   inhai add context --agent claude
                                  安装到当前项目的 Claude Code
-  inhai remove writing           移除本版安装且内容未改动的文件
+  inhai update [名称]             检查项目中已安装扩展的更新
+  inhai update animation --apply 更新指定扩展，保留本地改动
+  inhai remove writing           移除内容未改动的文件
   inhai tools                    查看第三方工具的官方安装说明
 
-  GitHub 扩展仅在阅读和安装缺失文件时联网，预览和移除可离线执行。
-
-  --agent codex|claude           指定 add 或 remove 的目标，默认 codex
+  --agent codex|claude           指定操作目标，默认 codex
   --dry-run                      预览变更，不写文件
+  --offline                      用随包快照列出、搜索或预览安装计划
   --json                         以 JSON 输出，适合 Agent
   -h, --help                     显示帮助
   -v, --version                  显示版本`
 
 const labels = {
-  added: '已安装', removed: '已移除', unchanged: '无须更改',
-  'would-add': '将安装', 'would-remove': '将移除'
+  added: '已安装', removed: '已移除', updated: '已更新', unchanged: '无须更改',
+  'would-add': '将安装', 'would-remove': '将移除', 'would-update': '可更新'
 }
 
 function formatChange(result) {
@@ -60,15 +55,18 @@ function formatTools() {
 }
 
 function label(item) {
-  return item.alias ? `${item.alias} · ${item.id}（GitHub 扩展）` : item.id
+  if (!item.files) return item.id
+  const names = item.alias === item.id ? item.id : `${item.alias} · ${item.id}`
+  return `${names}（GitHub 扩展）`
 }
 
-function formatList() {
+function formatList(items) {
+  if (!items.length) return '没有匹配的 Skill。'
   return [heading, ...items.map(item => `  ${accent(label(item).padEnd(10))} ${item.title} · ${item.description}`),
-    '\n查看扩展  inhai show animation    预览安装  inhai add animation --dry-run'].join('\n')
+    '\n查看  inhai show <名称>    预览安装  inhai add <名称> --dry-run'].join('\n')
 }
 
-async function menu() {
+async function menu(items) {
   const rl = createInterface({ input: stdin, output: stdout })
   rl.on('SIGINT', () => rl.close())
   try {
@@ -80,14 +78,15 @@ async function menu() {
     if (choice === 't') return console.log(formatTools())
     if (choice === '?') return console.log(usage)
     const item = items.find((entry, index) => choice === String(index + 1) || choice === entry.id || choice === entry.alias)
-    if (!item) throw new Error('未识别的选项。运行 npx @inhai/cli list 查看内置 Skill 和可选扩展。')
+    if (!item) throw new Error('未识别的选项。运行 inhai list 查看内置 Skill 和可选扩展。')
     console.log('\n' + (await preview(item)))
     console.log('项目目录  ' + process.cwd())
     const target = (await rl.question('安装到  [1] Codex  [2] Claude Code  [回车] 仅查看 › ')).trim()
     if (!target || target === 'q') return
     const agent = target === '1' ? 'codex' : target === '2' ? 'claude' : null
     if (!agent) throw new Error('请选择 1 或 2。文件保持不变。')
-    console.log(formatChange(await changeItem('add', item.id, { agent })))
+    const result = item.files ? await changeExtension('add', item, {agent}) : changeSkill('add', item.id, {agent})
+    console.log(formatChange(result))
   } finally {
     rl.close()
   }
@@ -99,40 +98,75 @@ async function main() {
     options: {
       agent: { type: 'string' },
       'dry-run': { type: 'boolean' },
+      apply: { type: 'boolean' },
+      offline: { type: 'boolean' },
       json: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' }
     }
   })
+  const [command = 'list', id] = positionals
+  const change = command === 'add' || command === 'remove'
+  const update = command === 'update'
+  const agent = values.agent ?? 'codex'
+  const dryRun = !!values['dry-run']
+  const offline = values.offline || process.env.INHAI_OFFLINE === '1'
+  let registry
   function output(object, text) {
-    console.log(values.json ? JSON.stringify({ version, ...object }, null, 2) : text)
+    console.log(values.json ? JSON.stringify({ version, registry, ...object }, null, 2) : text)
+  }
+  async function discover() {
+    const result = await catalog({offline, requireLive:update})
+    registry = result.registry
+    if (!values.json && registry === 'offline') console.error('使用随包扩展快照，可能缺少最新内容。')
+    return result.items
   }
   if (values.version) return output({}, version)
   if (values.help) return output({ usage }, usage)
-  if (!argv.length && stdin.isTTY && stdout.isTTY) return menu()
-  const [command = 'list', id] = positionals
-  const change = command === 'add' || command === 'remove'
-  if (!change && (values['dry-run'] || values.agent !== undefined)) {
-    throw new Error('--agent 和 --dry-run 只适用于 add 和 remove。')
+  if (values.apply && !update) throw new Error('--apply 只适用于 update。')
+  if (!change && !update && (dryRun || values.agent !== undefined)) throw new Error('--agent 和 --dry-run 仅适用于 add、remove 和 update。')
+  if (!agents.has(agent)) throw new Error('请选择 --agent codex 或 --agent claude。')
+  if (positionals.length > (change || update || command === 'show' || command === 'search' ? 2 : 1)) {
+    throw new Error('参数过多。运行 inhai --help 查看示例。')
   }
-  if (positionals.length > (change || command === 'show' ? 2 : 1)) {
-    throw new Error('参数过多。运行 npx @inhai/cli --help 查看示例。')
+  if (command === 'help') return output({ usage }, usage)
+  if (command === 'tools') return output({ tools }, formatTools())
+  if (command === 'list' || command === 'search') {
+    if (command === 'search' && !id?.trim()) throw new Error('请指定搜索词，例如 inhai search 动画。')
+    const items = [...builtins, ...await discover()]
+    if (!argv.length && stdin.isTTY && stdout.isTTY) return menu(items)
+    const terms = id?.trim().toLowerCase().split(/\s+/) ?? []
+    const hits = items.filter(item => {
+      const text = [item.id, item.alias, item.name, item.title, item.description, item.example].join(' ').toLowerCase()
+      return terms.every(term => text.includes(term))
+    })
+    return output({items:hits}, formatList(hits))
   }
-  if (change) {
-    const result = await changeItem(command, id, { agent: values.agent, dryRun: values['dry-run'] })
-    return output(result, formatChange(result))
+  if (!change && !update && command !== 'show') throw new Error('未知命令。运行 inhai --help 查看用法。')
+  if (!(update && id === undefined) && !validName(id)) throw new Error('请提供有效 Skill 名称。')
+  const builtin = builtins.find(item => item.id === id || item.name === id)
+  if (update) {
+    if (builtin) throw new Error('内置 Skill 随 CLI 版本发布，请先核对 CLI 版本。')
+    const options = {agent, dryRun:dryRun || !values.apply}
+    const results = await updateExtensions(await discover(), id, options)
+    return output({action:command, ...options, items:results},
+      results.map(formatChange).join('\n') || '没有可检查的已安装扩展。')
   }
-  switch (command) {
-    case 'help': return output({ usage }, usage)
-    case 'list': return output({ items }, formatList())
-    case 'tools': return output({ tools }, formatTools())
-    case 'show': {
-      const item = findExtension(id) ?? lookup(id)
-      const content = await preview(item)
-      return output({ item, content }, content.trimEnd())
-    }
-    default: throw new Error('未知命令。运行 npx @inhai/cli --help 查看用法。')
+  // Built-in commands and removals always work locally. Installed aliases come from the receipt.
+  const local = command === 'remove' && !builtin
+    ? installedExtension(id, agent) ?? findExtension(id) : undefined
+  const item = builtin ?? local ?? (command !== 'remove' ? findExtension(id, await discover()) : undefined)
+  if (!item) throw new Error('未知 Skill。运行 inhai list 查看可用名称。')
+  if (offline && item.files && (command === 'show' || (command === 'add' && !dryRun))) {
+    throw new Error('离线模式不下载扩展文件。')
   }
+  if (command === 'show') {
+    const content = await preview(item)
+    return output({ item, content }, content.trimEnd())
+  }
+  const options = { agent, dryRun }
+  const result = item.files ? await changeExtension(command, item, options) : changeSkill(command, id, options)
+  output(result, formatChange(result))
 }
 
 main().catch(err => {

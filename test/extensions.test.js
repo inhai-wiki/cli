@@ -43,6 +43,9 @@ function fixture(t) {
     const prefix = ${JSON.stringify(prefix)}
     globalThis.fetch = async input => {
       const url = String(input.url ?? input)
+      if (url === 'https://inhai.wiki/skills/registry.json') return Response.json({
+        schema:'inhai-skills-v1', revision:${JSON.stringify(entry.revision)}, items:${JSON.stringify(catalog)}
+      })
       appendFileSync(${JSON.stringify(calls)}, url + '\\n')
       const name = url.slice(prefix.length)
       if (!url.startsWith(prefix) || !Object.hasOwn(data, name)) throw Error('Unexpected URL')
@@ -70,7 +73,7 @@ function fixture(t) {
 
 test('discover the extension offline and verify its preview before showing it', t => {
   const { cwd, run } = fixture(t)
-  const { items = [], extensions = [] } = run(['list'])
+  const { items = [], extensions = [] } = run(['list', '--offline'])
   assert.ok([...items, ...extensions].some(item => item.id === id && item.name === id))
   const { item, content } = run(['show', 'animation'], { online: true })
   assert.equal(item.id, id)

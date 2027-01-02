@@ -1,6 +1,6 @@
 # 维护 @inhai/cli
 
-网站和 CLI 各自维护。这里的 `package.json` 管理版本与 npm 发布清单，`src/catalog.js` 管理对用户和 Agent 展示的目录。第一版使用 Node.js 内置模块，无需安装开发依赖。
+这里的 `package.json` 管理版本与 npm 发布清单，`src/catalog.js` 管理对用户和 Agent 展示的目录。使用 Node.js 内置模块，无需安装开发依赖。
 
 ## 目录分工
 
@@ -34,9 +34,11 @@ node bin/inhai.js add writing --dry-run
 
 ## 更新可选扩展
 
-`src/extensions.json` 维护 [inhai-wiki/skills](https://github.com/inhai-wiki/skills) 中经过审阅的版本。保留扩展原名，短名与内置名称不可重复。核对目标目录、相对引用和可公开范围后，填入完整提交号和各文件的 SHA-256。只列出入口、参考资料和客户端配置。CLI 按此清单获取文件，仓库新提交不会改变既有 CLI 的安装内容。
+扩展和展示案例在 [inhai-wiki/skills](https://github.com/inhai-wiki/skills) 维护。官网发布 [机器可读目录](https://inhai.wiki/skills/registry.json) 后，CLI 会在下次查询时读取。常规扩展更新无需发 npm 版本。
 
-在已检出对应提交的仓库旁运行 `node scripts/check-extensions.js ../skills`。检查会从本地 Git 对象读取原始文件，不执行扩展脚本。只有新增或更新 CLI 的固定版本时才需要调整清单。
+`src/registry.js` 校验 `inhai-skills-v1` 格式和路径。扩展安装清单仅包含入口、客户端配置和参考文档。`metadata.json` 与 `cases/*.json` 只用于生成目录和网页。测试通过临时目录与离线响应验证网络请求、项目文件、哈希和冲突处理。
+
+`src/extensions.json` 是随包发布的离线快照。更新快照时，从已审核的目录选取条目，保留完整提交号和安装文件的 SHA-256。在检出对应提交的仓库旁运行 `node scripts/check-extensions.js ../skills`。检查从 Git 对象读取原始文件，不执行扩展代码。
 
 ## 检查和打包
 
@@ -50,7 +52,7 @@ npm pack --ignore-scripts
 
 ## 后续版本
 
-修复问题时将版本的第三段加一，新增兼容的命令或 Skill 时将第二段加一并归零第三段。保留已经对外发布的 ID。检查版本、账号和完整文件清单，确认后再发布。项目不自动推送或发布。
+修复问题时将版本的第三段加一，新增兼容的命令或 Skill 时将第二段加一并归零第三段。保留已经对外发布的 ID。检查版本、账号和完整文件清单，确认后再发布。
 
 ## 对齐官网指南
 

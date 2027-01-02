@@ -4,7 +4,7 @@ export const { version, homepage } = JSON.parse(
   readFileSync(new URL('../package.json', import.meta.url), 'utf8')
 )
 
-// Only bundled, reviewed items can be read or installed.
+// Built-ins remain available without contacting the extension catalog.
 export const items = [
   {
     id: 'writing',

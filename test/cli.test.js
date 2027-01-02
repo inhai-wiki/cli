@@ -25,7 +25,7 @@ function fixture(t) {
       cwd, encoding: 'utf8', timeout: 5000, input: '',
       env: {
         HOME: home, USERPROFILE: home, CODEX_HOME: join(home, '.codex'),
-        CLAUDE_CONFIG_DIR: join(home, '.claude'), NO_COLOR: '1',
+        CLAUDE_CONFIG_DIR: join(home, '.claude'), NO_COLOR: '1', INHAI_OFFLINE:'1',
       },
     })
     assert.ifError(result.error)
