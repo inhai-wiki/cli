@@ -3,6 +3,7 @@ import { createInterface } from 'node:readline/promises'
 import { stdin, stdout } from 'node:process'
 import { parseArgs } from 'node:util'
 import { items as builtins, tools, version, homepage } from '../src/catalog.js'
+import { checkCliUpdate, offerCliUpdate } from '../src/cli-update.js'
 import { agents, changeSkill, readSkill } from '../src/skills.js'
 import { catalog, findExtension, validName } from '../src/registry.js'
 import { showExtension, changeExtension, installedExtension, updateExtensions } from '../src/extensions.js'
@@ -33,7 +34,9 @@ ${intro}
   --offline                      用随包快照列出、搜索或预览安装计划
   --json                         以 JSON 输出，适合 Agent
   -h, --help                     显示帮助
-  -v, --version                  显示版本`
+  -v, --version                  显示版本
+
+CLI 在线时自动检查版本。设置 INHAI_NO_UPDATE_CHECK=1 可跳过。`
 
 const labels = {
   added: '已安装', removed: '已移除', updated: '已更新', unchanged: '无须更改',
@@ -112,12 +115,28 @@ async function main() {
   const agent = values.agent ?? 'codex'
   const dryRun = !!values['dry-run']
   const offline = values.offline || process.env.INHAI_OFFLINE === '1'
+  // Start ordinary catalog reads alongside the version query to avoid two round trips.
+  let discovery
+  const load = () => discovery ??= catalog({ offline, requireLive:update })
+  if (!values.version && !values.help && (command === 'list' || (command === 'search' && id?.trim()))) {
+    load().catch(() => {}) // discover() will surface failures if we continue with this version.
+  }
+  const cliUpdate = offline || process.env.INHAI_NO_UPDATE_CHECK === '1'
+    ? undefined : await checkCliUpdate(version)
+  if (cliUpdate && !values.json) {
+    const exitCode = await offerCliUpdate(cliUpdate, argv, dryRun)
+    if (exitCode !== undefined) {
+      process.exitCode = exitCode
+      return
+    }
+  }
+
   let registry
   function output(object, text) {
-    console.log(values.json ? JSON.stringify({ version, registry, ...object }, null, 2) : text)
+    console.log(values.json ? JSON.stringify({ version, cliUpdate, registry, ...object }, null, 2) : text)
   }
   async function discover() {
-    const result = await catalog({offline, requireLive:update})
+    const result = await load()
     registry = result.registry
     if (!values.json && registry === 'offline') console.error('使用随包扩展快照，可能缺少最新内容。')
     return result.items

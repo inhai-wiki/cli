@@ -43,6 +43,7 @@ function fixture(t) {
     const prefix = ${JSON.stringify(prefix)}
     globalThis.fetch = async input => {
       const url = String(input.url ?? input)
+      if (url === 'https://registry.npmjs.org/@inhai%2fcli/latest') return Response.json({name:'@inhai/cli',version:'0.0.0'})
       if (url === 'https://inhai.wiki/skills/registry.json') return Response.json({
         schema:'inhai-skills-v1', revision:${JSON.stringify(entry.revision)}, items:${JSON.stringify(catalog)}
       })

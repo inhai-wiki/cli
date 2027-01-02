@@ -41,6 +41,7 @@ function fixture(t) {
     import { appendFileSync, readFileSync } from 'node:fs'
     const files = ${JSON.stringify(versions)}
     globalThis.fetch = async (url, options) => {
+      if (url === 'https://registry.npmjs.org/@inhai%2fcli/latest') return Response.json({name:'@inhai/cli',version:'0.0.0'})
       appendFileSync(${JSON.stringify(requests)}, url + '\\n')
       if (process.env.UNAVAILABLE || options.redirect !== 'error') throw new Error('Unavailable')
       if (url === ${JSON.stringify(registryURL)}) return new Response(readFileSync(${JSON.stringify(catalog)}))

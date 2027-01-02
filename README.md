@@ -41,6 +41,16 @@ npm install -g @inhai/cli
 inhai list
 ```
 
+## CLI 版本提醒
+
+从 0.2.1 起，每次在线运行都会向 npm 查询 `@inhai/cli` 的最新稳定版。有新版时，终端会显示当前版本和目标版本。输入 `y` 确认，直接回车保留当前版本并继续。已是最新版、断网或查询超时都会照常运行。
+
+- 全局安装的 `inhai` 会在原安装目录升级，然后用新版执行本次命令。通过 `npx` 或源码运行时，确认后仅临时使用新版，保留项目依赖和全局安装。
+- `--json` 有新版时会增加 `cliUpdate`，包含 `current`、`latest` 和 `command`。Agent 应先取得用户确认再升级。管道、CI 和 `--dry-run` 只提示，不会询问或安装。
+- 设置 `INHAI_NO_UPDATE_CHECK=1` 可以单独关闭版本检查。`--offline` 或 `INHAI_OFFLINE=1` 可关闭全部联网请求。
+
+`inhai update` 仍用于检查项目里已安装的扩展。
+
 ## 两份内置 Skill
 
 | 名称 | 适合的任务 |
